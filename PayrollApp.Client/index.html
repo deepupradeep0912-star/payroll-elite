@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description"
+    content="Elite Payroll — Middle East Payroll Management with GOSI Calculation, Business Central & D365 Integration">
+  <title>Elite Payroll — Payroll Management System</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+  <!-- Supabase JS SDK (optional, app works in demo mode without it) -->
+  <script>window.supabase = window.supabase || null;</script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" async
+    onerror="console.log('Supabase SDK not loaded, demo mode active')"></script>
+</head>
+
+<body>
+  <div class="app-bg"></div>
+
+  <!-- ═══════════════════════════════════════════
+       LOGIN / REGISTER
+       ═══════════════════════════════════════════ -->
+  <div id="auth-page" class="login-container">
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="logo-icon">💰</div>
+        <h1>Elite Payroll</h1>
+        <p>Middle East Payroll & GOSI Management</p>
+      </div>
+
+      <div class="login-tabs">
+        <button class="login-tab active" onclick="switchAuthTab('login')">Sign In</button>
+        <button class="login-tab" onclick="switchAuthTab('register')">Register</button>
+      </div>
+
+      <div id="auth-error" class="error-msg"></div>
+      <div id="auth-success" class="success-msg"></div>
+
+      <!-- Login Form -->
+      <form id="login-form" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label for="login-email">Email Address</label>
+          <input type="email" id="login-email" class="form-input" placeholder="you@company.com" required>
+        </div>
+        <div class="form-group">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" class="form-input" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn btn-primary" id="login-btn">
+          <span>Sign In</span>
+        </button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" style="display:none" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label for="reg-name">Full Name</label>
+          <input type="text" id="reg-name" class="form-input" placeholder="Your full name">
+        </div>
+        <div class="form-group">
+          <label for="reg-email">Email Address</label>
+          <input type="email" id="reg-email" class="form-input" placeholder="you@company.com" required>
+        </div>
+        <div class="form-group">
+          <label for="reg-password">Password</label>
+          <input type="password" id="reg-password" class="form-input" placeholder="Min 6 characters" required
+            minlength="6">
+        </div>
+        <button type="submit" class="btn btn-primary" id="register-btn">
+          <span>Create Account</span>
+        </button>
+      </form>
+
+      <div class="login-footer">
+        <p>Powered by <span class="text-emerald">Supabase</span> • Integrated with <span class="text-blue">Business
+            Central</span> & <span class="text-gold">D365</span></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       MAIN APP LAYOUT
+       ═══════════════════════════════════════════ -->
+  <div id="app-layout" class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-mark">💰</div>
+        <div class="logo-text">
+          <h2>Elite Payroll</h2>
+          <span>GOSI • BC • D365</span>
+        </div>
+      </div>
+
+      <nav>
+        <div class="nav-section">
+          <div class="nav-section-title">Main</div>
+          <button class="nav-item active" onclick="navigateTo('dashboard')">
+            <span class="nav-icon">📊</span> Dashboard
+          </button>
+          <button class="nav-item" onclick="navigateTo('employees')">
+            <span class="nav-icon">👥</span> Employees
+          </button>
+          <button class="nav-item" onclick="navigateTo('payroll')">
+            <span class="nav-icon">💵</span> Payroll
+          </button>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-title">GOSI</div>
+          <button class="nav-item" onclick="navigateTo('gosi')">
+            <span class="nav-icon">🏛️</span> GOSI Calculator
+          </button>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-title">Staging</div>
+          <button class="nav-item" onclick="navigateTo('staging')">
+            <span class="nav-icon">📝</span> Staging Inputs
+          </button>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-title">Integrations</div>
+          <button class="nav-item" onclick="navigateTo('integration')">
+            <span class="nav-icon">🔗</span> BC & D365
+          </button>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-title">System</div>
+          <button class="nav-item" onclick="navigateTo('settings')">
+            <span class="nav-icon">⚙️</span> Settings
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-profile">
+          <div class="user-avatar" id="sidebar-avatar">U</div>
+          <div class="user-info">
+            <div class="user-name" id="sidebar-name">User</div>
+            <div class="user-email" id="sidebar-email">user@email.com</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="topbar-btn" onclick="toggleSidebar()" style="display:none" id="menu-btn">☰</button>
+          <h1 id="page-title">Dashboard</h1>
+        </div>
+        <div class="topbar-right">
+          <button class="topbar-btn" onclick="toggleLanguage()" title="Toggle Arabic/English">🌐 AR/EN</button>
+          <button class="topbar-btn" onclick="handleLogout()" title="Logout">🚪 Logout</button>
+        </div>
+      </header>
+
+      <div class="page-content">
+
+        <!-- ══════ DASHBOARD ══════ -->
+        <section id="page-dashboard" class="page-section active">
+          <div class="stats-grid" id="stats-grid">
+            <div class="stat-card emerald animate-in">
+              <div class="stat-header">
+                <div>
+                  <div class="stat-label">Total Employees</div>
+                  <div class="stat-value" id="stat-total-emp">0</div>
+                </div>
+                <div class="stat-icon">👥</div>
+              </div>
+              <div class="stat-change">Active workforce</div>
+            </div>
+            <div class="stat-card gold animate-in">
+              <div class="stat-header">
+                <div>
+                  <div class="stat-label">Monthly Payroll Cost</div>
+                  <div class="stat-value" id="stat-payroll-cost">SAR 0</div>
+                </div>
+                <div class="stat-icon">💰</div>
+              </div>
+              <div class="stat-change">Current period</div>
+            </div>
+            <div class="stat-card blue animate-in">
+              <div class="stat-header">
+                <div>
+                  <div class="stat-label">GOSI (Employer)</div>
+                  <div class="stat-value" id="stat-gosi-employer">SAR 0</div>
+                </div>
+                <div class="stat-icon">🏛️</div>
+              </div>
+              <div class="stat-change">Monthly contribution</div>
+            </div>
+            <div class="stat-card rose animate-in">
+              <div class="stat-header">
+                <div>
+                  <div class="stat-label">Average Salary</div>
+                  <div class="stat-value" id="stat-avg-salary">SAR 0</div>
+                </div>
+                <div class="stat-icon">📈</div>
+              </div>
+              <div class="stat-change">Per employee</div>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <div class="chart-card">
+              <h3>📊 Monthly Payroll & GOSI Trends</h3>
+              <div class="chart-placeholder" id="trends-chart"></div>
+            </div>
+            <div class="chart-card">
+              <h3>👥 Workforce Distribution</h3>
+              <div class="donut-chart" id="donut-chart">
+                <svg viewBox="0 0 36 36">
+                  <circle cx="18" cy="18" r="15.9" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="3.8" />
+                  <circle id="donut-saudi" cx="18" cy="18" r="15.9" fill="none" stroke="#10b981" stroke-width="3.8"
+                    stroke-dasharray="0 100" stroke-linecap="round" />
+                  <circle id="donut-expat" cx="18" cy="18" r="15.9" fill="none" stroke="#3b82f6" stroke-width="3.8"
+                    stroke-dasharray="0 100" stroke-dashoffset="0" stroke-linecap="round" />
+                </svg>
+                <div class="center-text">
+                  <div class="value" id="donut-total">0</div>
+                  <div class="label">Employees</div>
+                </div>
+              </div>
+              <div class="legend">
+                <div class="legend-item">
+                  <div class="legend-dot" style="background:#10b981"></div> Saudi Nationals: <strong
+                    id="legend-saudi">0</strong>
+                </div>
+                <div class="legend-item">
+                  <div class="legend-dot" style="background:#3b82f6"></div> Expatriates: <strong
+                    id="legend-expat">0</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <h3>🏢 Department Breakdown</h3>
+            <div id="dept-breakdown"></div>
+          </div>
+        </section>
+
+        <!-- ══════ EMPLOYEES ══════ -->
+        <section id="page-employees" class="page-section">
+          <div class="table-toolbar">
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input type="text" placeholder="Search employees..." id="emp-search" oninput="filterEmployees()">
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openEmployeeModal()">+ Add Employee</button>
+          </div>
+          <div class="data-table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Employee #</th>
+                  <th>Full Name</th>
+                  <th>Department</th>
+                  <th>Nationality</th>
+                  <th>Basic Salary</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="emp-table-body">
+                <tr>
+                  <td colspan="7" class="text-center text-muted" style="padding:40px">Loading employees...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ══════ PAYROLL ══════ -->
+        <section id="page-payroll" class="page-section">
+          <div class="table-toolbar">
+            <div class="flex gap-3 items-center">
+              <select id="payroll-month" class="form-input" style="width:140px">
+                <option value="1">January</option>
+                <option value="2">February</option>
+                <option value="3">March</option>
+                <option value="4">April</option>
+                <option value="5">May</option>
+                <option value="6">June</option>
+                <option value="7">July</option>
+                <option value="8">August</option>
+                <option value="9">September</option>
+                <option value="10">October</option>
+                <option value="11">November</option>
+                <option value="12">December</option>
+              </select>
+              <select id="payroll-year" class="form-input" style="width:100px">
+                <option value="2025">2025</option>
+                <option value="2026" selected>2026</option>
+              </select>
+            </div>
+            <div class="flex gap-2">
+              <button class="btn btn-primary btn-sm" onclick="runPayroll()">▶ Run Payroll</button>
+              <button class="btn btn-gold btn-sm" onclick="finalizePayroll()">✓ Finalize</button>
+            </div>
+          </div>
+          <div class="data-table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th>Gross Salary</th>
+                  <th>GOSI (Employee)</th>
+                  <th>GOSI (Employer)</th>
+                  <th>Net Salary</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="payroll-table-body">
+                <tr>
+                  <td colspan="7" class="text-center text-muted" style="padding:40px">Select a period and run payroll
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ══════ GOSI CALCULATOR ══════ -->
+        <section id="page-gosi" class="page-section">
+          <div class="gosi-calculator">
+            <div class="gosi-input-panel">
+              <h3 style="font-size:16px;font-weight:600;margin-bottom:20px">🏛️ GOSI Calculator</h3>
+              <p style="color:var(--text-secondary);font-size:13px;margin-bottom:20px">
+                Calculate GOSI social insurance contributions based on Saudi Arabia regulations (2024/2025).
+              </p>
+
+              <div class="nationality-selector">
+                <button class="nationality-btn active" onclick="setNationality('Saudi', this)">🇸🇦 Saudi
+                  National</button>
+                <button class="nationality-btn" onclick="setNationality('Expat', this)">🌍 Expatriate</button>
+              </div>
+
+              <div class="form-group">
+                <label>Basic Salary (SAR)</label>
+                <input type="number" id="gosi-basic" class="form-input" placeholder="10000" value="10000"
+                  oninput="calculateGosi()">
+              </div>
+              <div class="form-group">
+                <label>Housing Allowance (SAR)</label>
+                <input type="number" id="gosi-housing" class="form-input" placeholder="2500" value="2500"
+                  oninput="calculateGosi()">
+              </div>
+
+              <div class="form-group" style="margin-top:16px">
+                <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text-muted)">
+                  <span>Max Contributory Wage</span>
+                  <span style="color:var(--accent-gold)">SAR 45,000</span>
+                </div>
+              </div>
+
+              <button class="btn btn-primary" onclick="calculateGosi()" style="margin-top:8px">Calculate GOSI</button>
+            </div>
+
+            <div class="gosi-result-panel">
+              <h3>📋 Contribution Breakdown</h3>
+              <div class="gosi-breakdown" id="gosi-results">
+                <div class="gosi-row">
+                  <span class="label">Contributory Wage</span>
+                  <span class="value" id="gosi-contrib-wage">SAR 12,500</span>
+                </div>
+                <div style="font-size:12px;color:var(--text-muted);padding:0 4px;margin-top:8px;font-weight:600">
+                  EMPLOYER CONTRIBUTIONS</div>
+                <div class="gosi-row">
+                  <span class="label">Retirement (9%)</span>
+                  <span class="value" id="gosi-emp-ret">SAR 0</span>
+                </div>
+                <div class="gosi-row">
+                  <span class="label">Occupational Hazard (2%)</span>
+                  <span class="value" id="gosi-occ-haz">SAR 0</span>
+                </div>
+                <div class="gosi-row">
+                  <span class="label">SANED - Unemployment (0.75%)</span>
+                  <span class="value" id="gosi-emp-saned">SAR 0</span>
+                </div>
+                <div class="gosi-row total">
+                  <span class="label">Total Employer (11.75%)</span>
+                  <span class="value" id="gosi-total-employer">SAR 0</span>
+                </div>
+
+                <div style="font-size:12px;color:var(--text-muted);padding:0 4px;margin-top:8px;font-weight:600">
+                  EMPLOYEE CONTRIBUTIONS</div>
+                <div class="gosi-row">
+                  <span class="label">Retirement (9%)</span>
+                  <span class="value" id="gosi-ee-ret">SAR 0</span>
+                </div>
+                <div class="gosi-row">
+                  <span class="label">SANED - Unemployment (0.75%)</span>
+                  <span class="value" id="gosi-ee-saned">SAR 0</span>
+                </div>
+                <div class="gosi-row total">
+                  <span class="label">Total Employee (9.75%)</span>
+                  <span class="value" id="gosi-total-employee">SAR 0</span>
+                </div>
+
+                <div class="gosi-row total"
+                  style="background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.2);margin-top:8px">
+                  <span class="label" style="color:var(--accent-gold-light)">Grand Total GOSI</span>
+                  <span class="value" style="color:var(--accent-gold-light);font-size:18px" id="gosi-grand-total">SAR
+                    0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- GOSI Report Table -->
+          <div class="chart-card mt-6">
+            <div class="table-toolbar">
+              <h3 style="font-size:16px;font-weight:600">📊 GOSI Contribution Report</h3>
+              <button class="btn btn-secondary btn-sm" onclick="generateGosiReport()">Generate Report</button>
+            </div>
+            <div class="data-table-wrapper" style="border:none">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Employee</th>
+                    <th>Nationality</th>
+                    <th>Contributory Wage</th>
+                    <th>Employer GOSI</th>
+                    <th>Employee GOSI</th>
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody id="gosi-report-body">
+                  <tr>
+                    <td colspan="6" class="text-center text-muted" style="padding:30px">Click "Generate Report" to view
+                      GOSI breakdown</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ══════ STAGING INPUTS ══════ -->
+        <section id="page-staging" class="page-section">
+          <div class="table-toolbar">
+            <div class="tabs">
+              <button class="tab-btn active" onclick="switchStagingTab('bc')">Business Central</button>
+              <button class="tab-btn" onclick="switchStagingTab('d365')">D365 F&O</button>
+            </div>
+            <div class="flex gap-2">
+              <button class="btn btn-secondary btn-sm" onclick="refreshStagingData(currentStagingTab)">🔄
+                Refresh</button>
+            </div>
+          </div>
+
+          <!-- Business Central Staging Section -->
+          <div id="staging-bc-section" class="staging-tab-content">
+            <div class="stats-grid mb-6">
+              <div class="stat-card emerald animate-in" style="padding:15px">
+                <div class="stat-header">
+                  <div>
+                    <div class="stat-label">BC Records</div>
+                    <div class="stat-value" id="bc-staging-count">0</div>
+                  </div>
+                  <div class="stat-icon">📥</div>
+                </div>
+              </div>
+              <div class="stat-card blue animate-in" style="padding:15px">
+                <div class="stat-header">
+                  <div>
+                    <div class="stat-label">Pending Sync</div>
+                    <div class="stat-value" id="bc-pending-count">0</div>
+                  </div>
+                  <div class="stat-icon">⏱️</div>
+                </div>
+              </div>
+              <div class="stat-card gold animate-in" style="padding:15px; cursor:pointer"
+                onclick="openStagingModal('bc')">
+                <div class="stat-header">
+                  <div>
+                    <div class="stat-label">Add New Input</div>
+                    <div class="stat-value" style="font-size:18px">Create Record</div>
+                  </div>
+                  <div class="stat-icon">➕</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="chart-card">
+              <div class="card-header flex justify-between items-center mb-4">
+                <h3 style="margin:0"><span class="icon">📋</span> BC Staging Data</h3>
+                <button class="btn btn-primary" onclick="postStagingToBC()">📤 Post all to BC Journal</button>
+              </div>
+              <div class="data-table-wrapper" style="border:none">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Employee</th>
+                      <th>Period</th>
+                      <th>Hours</th>
+                      <th>Days</th>
+                      <th>OT</th>
+                      <th>Loans</th>
+                      <th>Components</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="bc-staging-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- D365 Staging Section -->
+          <div id="staging-d365-section" class="staging-tab-content hidden">
+            <div class="stats-grid mb-6">
+              <div class="stat-card purple animate-in" style="padding:15px">
+                <div class="stat-header">
+                  <div>
+                    <div class="stat-label">D365 Records</div>
+                    <div class="stat-value" id="d365-staging-count">0</div>
+                  </div>
+                  <div class="stat-icon">📥</div>
+                </div>
+              </div>
+              <div class="stat-card blue animate-in" style="padding:15px">
+                <div class="stat-header">
+                  <div>
+                    <div class="stat-label">Pending Sync</div>
+                    <div class="stat-value" id="d365-pending-count">0</div>
+                  </div>
+                  <div class="stat-icon">⏱️</div>
+                </div>
+              </div>
+              <div class="stat-card gold animate-in" style="padding:15px; cursor:pointer"
+                onclick="openStagingModal('d365')">
+                <div class="stat-header">
+                  <div>
+                    <div class="stat-label">Add New Input</div>
+                    <div class="stat-value" style="font-size:18px">Create Record</div>
+                  </div>
+                  <div class="stat-icon">➕</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="chart-card">
+              <div class="card-header flex justify-between items-center mb-4">
+                <h3 style="margin:0"><span class="icon">📋</span> D365 Staging Data</h3>
+                <button class="btn btn-primary" onclick="postStagingToD365()">📤 Post all to Earning Stmt</button>
+              </div>
+              <div class="data-table-wrapper" style="border:none">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Employee</th>
+                      <th>Period</th>
+                      <th>Hours</th>
+                      <th>Days</th>
+                      <th>OT</th>
+                      <th>Loans</th>
+                      <th>Components</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="d365-staging-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ══════ INTEGRATIONS ══════ -->
+        <section id="page-integration" class="page-section">
+          <div class="integration-grid">
+            <!-- Business Central -->
+            <div class="integration-card bc">
+              <div class="card-header">
+                <div class="card-icon">🔷</div>
+                <div>
+                  <div class="card-title">Microsoft Business Central</div>
+                  <div class="card-subtitle">REST API v2.0 • Employee & Journal Sync</div>
+                </div>
+              </div>
+              <div class="integration-stat">
+                <span class="stat-key">Connection Status</span>
+                <span class="stat-val"><span class="badge badge-disconnected" id="bc-status-badge">Mock
+                    Mode</span></span>
+              </div>
+              <div class="integration-stat">
+                <span class="stat-key">Last Sync</span>
+                <span class="stat-val" id="bc-last-sync">Never</span>
+              </div>
+              <div class="integration-stat">
+                <span class="stat-key">Records Synced</span>
+                <span class="stat-val" id="bc-records">0</span>
+              </div>
+              <div class="integration-actions">
+                <button class="btn btn-secondary btn-sm" onclick="syncBCEmployees()">↓ Pull Employees from BC</button>
+                <button class="btn btn-secondary btn-sm" onclick="pushBCPayroll()">↑ Push Payroll to BC</button>
+              </div>
+            </div>
+
+            <!-- D365 F&O -->
+            <div class="integration-card d365">
+              <div class="card-header">
+                <div class="card-icon">🟣</div>
+                <div>
+                  <div class="card-title">D365 Finance & Operations</div>
+                  <div class="card-subtitle">OData v4 • Workers & Payroll Sync</div>
+                </div>
+              </div>
+              <div class="integration-stat">
+                <span class="stat-key">Connection Status</span>
+                <span class="stat-val"><span class="badge badge-disconnected" id="d365-status-badge">Mock
+                    Mode</span></span>
+              </div>
+              <div class="integration-stat">
+                <span class="stat-key">Last Sync</span>
+                <span class="stat-val" id="d365-last-sync">Never</span>
+              </div>
+              <div class="integration-stat">
+                <span class="stat-key">Records Synced</span>
+                <span class="stat-val" id="d365-records">0</span>
+              </div>
+              <div class="integration-actions">
+                <button class="btn btn-secondary btn-sm" onclick="syncD365Workers()">↓ Pull Workers from D365</button>
+                <button class="btn btn-secondary btn-sm" onclick="pushD365Payroll()">↑ Push Payroll to D365</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sync Logs -->
+          <div class="chart-card">
+            <h3>📜 Sync Activity Log</h3>
+            <div class="data-table-wrapper" style="border:none">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Integration</th>
+                    <th>Direction</th>
+                    <th>Status</th>
+                    <th>Records</th>
+                    <th>Time</th>
+                  </tr>
+                </thead>
+                <tbody id="sync-log-body">
+                  <tr>
+                    <td colspan="5" class="text-center text-muted" style="padding:30px">No sync activity yet</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ══════ SETTINGS ══════ -->
+        <section id="page-settings" class="page-section">
+          <div class="settings-grid">
+            <div class="settings-card">
+              <h3>🏛️ GOSI Configuration</h3>
+              <div class="form-group">
+                <label>Saudi Employer Rate (%)</label>
+                <input type="number" class="form-input" value="11.75" step="0.01" id="set-saudi-er">
+              </div>
+              <div class="form-group">
+                <label>Saudi Employee Rate (%)</label>
+                <input type="number" class="form-input" value="9.75" step="0.01" id="set-saudi-ee">
+              </div>
+              <div class="form-group">
+                <label>Expat Employer Rate (%)</label>
+                <input type="number" class="form-input" value="2.00" step="0.01" id="set-expat-er">
+              </div>
+              <div class="form-group">
+                <label>Max Contributory Wage (SAR)</label>
+                <input type="number" class="form-input" value="45000" id="set-max-wage">
+              </div>
+              <button class="btn btn-primary btn-sm mt-4" onclick="saveGosiConfig()">Save GOSI Settings</button>
+            </div>
+
+            <div class="settings-card">
+              <h3>🏢 Company Profile</h3>
+              <div class="form-group">
+                <label>Company Name</label>
+                <input type="text" class="form-input" placeholder="Your Company Name" id="set-company-name">
+              </div>
+              <div class="form-group">
+                <label>Company Name (Arabic)</label>
+                <input type="text" class="form-input" placeholder="اسم الشركة" dir="rtl" id="set-company-name-ar">
+              </div>
+              <div class="form-group">
+                <label>CR Number</label>
+                <input type="text" class="form-input" placeholder="Commercial Registration #" id="set-cr-number">
+              </div>
+              <div class="form-group">
+                <label>GOSI Subscription #</label>
+                <input type="text" class="form-input" placeholder="GOSI Number" id="set-gosi-number">
+              </div>
+              <button class="btn btn-primary btn-sm mt-4" onclick="saveCompanyProfile()">Save Company Info</button>
+            </div>
+
+            <div class="settings-card">
+              <h3>🔑 Supabase Config</h3>
+              <div class="form-group">
+                <label>Project URL</label>
+                <input type="text" class="form-input" placeholder="https://xxx.supabase.co" id="set-supa-url">
+              </div>
+              <div class="form-group">
+                <label>Anon Key</label>
+                <input type="password" class="form-input" placeholder="Your Supabase anon key" id="set-supa-key">
+              </div>
+              <button class="btn btn-primary btn-sm mt-4" onclick="saveSupabaseConfig()">Save & Reconnect</button>
+            </div>
+
+            <div class="settings-card">
+              <h3>🎨 Appearance</h3>
+              <div class="form-group">
+                <label>Language</label>
+                <select class="form-input" id="set-language" onchange="setLanguage(this.value)">
+                  <option value="en">English</option>
+                  <option value="ar">العربية (Arabic)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Currency Display</label>
+                <select class="form-input" id="set-currency">
+                  <option value="SAR">SAR (Saudi Riyal)</option>
+                  <option value="AED">AED (UAE Dirham)</option>
+                  <option value="BHD">BHD (Bahraini Dinar)</option>
+                  <option value="OMR">OMR (Omani Rial)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       EMPLOYEE MODAL
+       ═══════════════════════════════════════════ -->
+  <div id="employee-modal" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="emp-modal-title">Add Employee</h2>
+        <button class="modal-close" onclick="closeEmployeeModal()">✕</button>
+      </div>
+      <form id="employee-form" onsubmit="saveEmployee(event)">
+        <input type="hidden" id="emp-id">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Employee Number</label>
+            <input type="text" id="emp-number" class="form-input" placeholder="EMP-001" required>
+          </div>
+          <div class="form-group">
+            <label>Nationality</label>
+            <select id="emp-nationality" class="form-input">
+              <option value="Saudi">Saudi</option>
+              <option value="Indian">Indian</option>
+              <option value="Pakistani">Pakistani</option>
+              <option value="Egyptian">Egyptian</option>
+              <option value="Filipino">Filipino</option>
+              <option value="Bangladeshi">Bangladeshi</option>
+              <option value="British">British</option>
+              <option value="American">American</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Full Name (English)</label>
+            <input type="text" id="emp-name" class="form-input" placeholder="Full Name" required>
+          </div>
+          <div class="form-group">
+            <label>Full Name (Arabic)</label>
+            <input type="text" id="emp-name-ar" class="form-input" placeholder="الاسم الكامل" dir="rtl">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>National ID / Iqama #</label>
+            <input type="text" id="emp-id-number" class="form-input" placeholder="ID Number">
+          </div>
+          <div class="form-group">
+            <label>Date of Joining</label>
+            <input type="date" id="emp-doj" class="form-input">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Department</label>
+            <input type="text" id="emp-dept" class="form-input" placeholder="e.g. Finance">
+          </div>
+          <div class="form-group">
+            <label>Designation</label>
+            <input type="text" id="emp-designation" class="form-input" placeholder="e.g. Senior Accountant">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Basic Salary (SAR)</label>
+            <input type="number" id="emp-basic" class="form-input" placeholder="10000" required min="0" step="0.01">
+          </div>
+          <div class="form-group">
+            <label>Housing Allowance (SAR)</label>
+            <input type="number" id="emp-housing" class="form-input" placeholder="2500" value="0" min="0" step="0.01">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Transport Allowance (SAR)</label>
+            <input type="number" id="emp-transport" class="form-input" placeholder="500" value="0" min="0" step="0.01">
+          </div>
+          <div class="form-group">
+            <label>Other Allowances (SAR)</label>
+            <input type="number" id="emp-other" class="form-input" placeholder="0" value="0" min="0" step="0.01">
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeEmployeeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Employee</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       STAGING INPUT MODAL
+       ═══════════════════════════════════════════ -->
+  <div id="staging-modal" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="staging-modal-title">Add Staging Record</h2>
+        <button class="modal-close" onclick="closeModal('staging-modal')">✕</button>
+      </div>
+      <form id="staging-form" onsubmit="handleStagingSubmit(event)">
+        <input type="hidden" id="staging-type" value="bc">
+        <div class="form-group">
+          <label>Employee Number</label>
+          <input type="text" id="staging-emp-no" class="form-input" required placeholder="e.g. EMP-001">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Working Hours</label>
+            <input type="number" id="staging-hours" class="form-input" step="0.5" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label>Working Days</label>
+            <input type="number" id="staging-days" class="form-input" step="0.5" placeholder="0">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Overtime Hours</label>
+            <input type="number" id="staging-ot" class="form-input" step="0.5" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label>Loans/Deductions</label>
+            <input type="number" id="staging-loans" class="form-input" step="0.01" placeholder="0.00">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Adjustments (One-off)</label>
+          <input type="number" id="staging-adj" class="form-input" step="0.01" placeholder="0.00">
+        </div>
+
+        <!-- Dynamic Pay Components -->
+        <div class="form-group" style="margin-top:16px">
+          <label style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span>Pay Components (Variable)</span>
+            <button type="button" class="btn btn-secondary" onclick="addStagingComponent()"
+              style="padding:4px 10px;font-size:12px;height:auto">+ Add</button>
+          </label>
+          <div id="staging-components-list" style="display:flex;flex-direction:column;gap:8px">
+            <!-- Dynamic rows will be added here -->
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('staging-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Draft</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       PAYSLIP MODAL
+       ═══════════════════════════════════════════ -->
+  <div id="payslip-modal" class="modal-overlay">
+    <div class="modal" style="max-width:700px">
+      <div class="modal-header">
+        <h2>💵 Payslip</h2>
+        <button class="modal-close" onclick="closePayslipModal()">✕</button>
+      </div>
+      <div id="payslip-content"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
